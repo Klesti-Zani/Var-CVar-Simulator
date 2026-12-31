@@ -1,10 +1,31 @@
 # VaR & CVaR Simulator
 
-An educational application for exploring stock risk. It calculates historical
-VaR and CVaR using daily log returns, a 95% confidence level, and a notional
-investment of 100,000. The parametric and Monte Carlo sections are still under
-development. The frontend uses React and Vite; the backend uses Python and
-FastAPI.
+An educational application for exploring stock risk. It compares historical,
+parametric, and Monte Carlo estimates of Value at Risk (VaR) and Conditional
+VaR (CVaR, also called Expected Shortfall) for a single stock.
+
+**Stack:** React, Vite, Recharts · Python, FastAPI, pandas, NumPy, SciPy,
+yfinance
+
+## Features
+
+| Method | How VaR and CVaR are estimated |
+| --- | --- |
+| Historical | Empirical 5% quantile of daily returns and the average of the returns at or below it |
+| Parametric, Normal | Closed-form formulas using the historical mean and standard deviation |
+| Parametric, Student's t | Closed-form formulas with 6 degrees of freedom, rescaled to the historical standard deviation |
+| Monte Carlo | 1,000 returns drawn from a normal distribution, with a histogram that highlights the tail and marks the VaR threshold |
+
+## Methodology and limitations
+
+- Daily log returns over five years, a one-day horizon, and a 95% confidence
+  level.
+- Amounts refer to a notional investment of 100,000 and are a linear
+  approximation (investment × log return).
+- The normal model can understate rare, severe losses.
+- Volatility clustering and regime changes are not modeled.
+- Monte Carlo uses no fixed random seed, so results change between requests.
+- VaR backtesting is not implemented.
 
 ## Running locally
 
