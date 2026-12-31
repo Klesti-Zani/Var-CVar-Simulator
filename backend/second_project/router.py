@@ -108,7 +108,7 @@ def get_asset_data(ticker: str, period: str = "5y"):
   tParametricVar = var_parametric(mean_return, std_return, distribution='t-distribution')
   tParametricCVar = cvar_parametric(mean_return, std_return, distribution='t-distribution')
   monteCarloVar, monteCarloCVar, simulated_returns = monteCarloVarCVar(mean_return, std_return)
-  histvar_amount = -initial_investment * histVar
+  histvar_amount = initial_investment * histVar
   histcvar_amount = initial_investment * histCVar
   normalVarAmount = initial_investment * normalParametricVar
   normalCVarAmount = initial_investment * normalParametricCVar
