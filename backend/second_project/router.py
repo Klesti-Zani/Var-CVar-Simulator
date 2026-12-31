@@ -5,6 +5,7 @@ import pandas as pd
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 import time
+from scipy import stats 
 
 router = APIRouter()
 
@@ -46,6 +47,7 @@ def search_stocks(q: str = ""):
         return list(pool.map(_quote_summary, symbols))
 @router.get("/api/asset/{ticker}/")
 def get_asset_data(ticker: str, period: str = "5y"):
+
   ticker = ticker.upper()
   df = yf.download(ticker, period=period, progress=False)
   if df.empty:
@@ -57,24 +59,83 @@ def get_asset_data(ticker: str, period: str = "5y"):
   if df.empty or not np.isfinite(df['Log_Return']).all():
       raise HTTPException(status_code=422, detail=f"Dati insufficienti o non validi per '{ticker}'.")
   mean_return = df['Log_Return'].mean()
+  std_return = df['Log_Return'].std()
+
+  # historical VaR and CVaR
   def historicalVar(df, alpha=0.05):
       return df['Log_Return'].quantile(alpha)
   def historicalCVar(df, alpha=0.05):
       var = historicalVar(df, alpha)
       return df[df['Log_Return'] <= var]['Log_Return'].mean()
-  var=historicalVar(df)
-  cvar=historicalCVar(df)
-  initial_investment = 100000
-  var_amount = -initial_investment * var
-  cvar_amount = -initial_investment * cvar
 
+  # parametric VaR and CVaR  
+  def var_parametric(Return, Std, distribution='normal', alpha=5, dof=6):
+      if distribution=='normal':
+          Var = stats.norm.ppf(1-alpha/100)*Std-Return #tanto è simmetrico gaussiana, quindi va bene 1-alpha
+      elif distribution=='t-distribution':
+          nu=dof
+          Var = np.sqrt((nu-2)/nu)*stats.t.ppf(1-alpha/100, nu)*Std-Return
+      else:
+          raise TypeError('Distribution not supported')
+      return Var
+  def cvar_parametric(Return, Std, distribution='normal', alpha=5, dof=6):
+      if distribution=='normal':
+          CVar = (alpha/100)**-1*stats.norm.pdf(stats.norm.ppf(alpha/100))*Std-Return
+      elif distribution=='t-distribution':
+          nu=dof
+          q = stats.t.ppf(alpha / 100, nu)
+          CVar = np.sqrt((nu - 2) / nu) * (nu + q**2) / (nu - 1) * stats.t.pdf(q, nu) / (alpha / 100) * Std - Return
+      else:
+          raise TypeError('Distribution not supported')
+      return CVar
+
+  # montercarlo var and cvar
+  def monteCarloVarCVar(Return, Std, simulations=1000, alpha=0.05):
+    simulated_returns = np.random.default_rng().normal(
+        loc=Return,
+        scale=Std,
+        size=simulations
+    )
+    var = -np.quantile(simulated_returns, alpha)
+    cvar = -simulated_returns[simulated_returns <= -var].mean()
+    return var, cvar, simulated_returns.tolist()
+
+  histVar = -historicalVar(df)
+  histCVar = -historicalCVar(df)
+  initial_investment = 100000
+  normalParametricVar = var_parametric(mean_return, std_return, distribution='normal')
+  normalParametricCVar = cvar_parametric(mean_return, std_return, distribution='normal')
+  tParametricVar = var_parametric(mean_return, std_return, distribution='t-distribution')
+  tParametricCVar = cvar_parametric(mean_return, std_return, distribution='t-distribution')
+  monteCarloVar, monteCarloCVar, simulated_returns = monteCarloVarCVar(mean_return, std_return)
+  histvar_amount = -initial_investment * histVar
+  histcvar_amount = initial_investment * histCVar
+  normalVarAmount = initial_investment * normalParametricVar
+  normalCVarAmount = initial_investment * normalParametricCVar
+  tVarAmount = initial_investment * tParametricVar
+  tCVarAmount = initial_investment * tParametricCVar
+  monteCarloVarAmount = initial_investment * monteCarloVar
+  monteCarloCVarAmount = initial_investment * monteCarloCVar
 
   return {
       "ticker": ticker,
+      "simulated_returns": simulated_returns,
       "meanReturn": mean_return,
-      "var": var,
-      "cvar": cvar,
       "initialInvestment": initial_investment,
-      "varAmount": var_amount,
-      "cvarAmount": cvar_amount,
+      "histVar": histVar,
+      "histCVar": histCVar,
+      "normalParametricVar": normalParametricVar,
+      "normalParametricCVar": normalParametricCVar,
+      "tParametricVar": tParametricVar,
+      "tParametricCVar": tParametricCVar,
+      "monteCarloVar": monteCarloVar,
+      "monteCarloCVar": monteCarloCVar,
+      "histVarAmount": histvar_amount,
+      "histCVarAmount": histcvar_amount,
+      "normalVarAmount": normalVarAmount,
+      "normalCVarAmount": normalCVarAmount,
+      "tVarAmount": tVarAmount,
+      "tCVarAmount": tCVarAmount,
+      "monteCarloVarAmount": monteCarloVarAmount,
+      "monteCarloCVarAmount": monteCarloCVarAmount
   }

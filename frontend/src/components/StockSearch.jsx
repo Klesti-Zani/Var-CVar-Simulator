@@ -107,8 +107,8 @@ export default function StockSearch({
 
   return (
     <div ref={wrapperRef} className={`relative w-full text-left ${submitLabel ? '' : 'max-w-[400px]'}`}>
-      <form onSubmit={handleSubmit} className={submitLabel ? 'flex flex-col gap-3 sm:flex-row' : undefined}>
-        <label className="flex h-[45px] w-full min-w-0 items-center gap-1.5 rounded-lg bg-[#21222d] px-4 ring-1 ring-transparent transition focus-within:ring-white/25">
+      <form onSubmit={handleSubmit} className={submitLabel ? 'flex gap-2' : undefined}>
+        <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-lg border border-white/10 bg-[#21222d] px-3 ring-1 ring-transparent transition focus-within:ring-white/30">
           <img src={searchIcon} alt="" className="size-[14px] shrink-0" />
           <input
             type="text"
@@ -125,11 +125,17 @@ export default function StockSearch({
               setOpen(true)
             }}
             onKeyDown={handleKeyDown}
-            className="w-full bg-transparent text-base font-medium text-[#d2d2d2] placeholder-[#d2d2d2]/70 outline-none"
+            className="w-full min-w-0 bg-transparent text-base font-medium text-[#d2d2d2] placeholder-[#d2d2d2]/70 outline-none placeholder:text-sm sm:text-sm"
           />
         </label>
         {submitLabel && (
-          <button type="submit" disabled={submitting} className="shrink-0 rounded-lg bg-white px-6 py-3 font-semibold text-[#171821] disabled:opacity-50">
+          <button
+            type="submit"
+            disabled={submitting}
+            aria-busy={submitting}
+            className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-white px-3 text-sm font-semibold text-[#171821] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/50 disabled:opacity-60 sm:min-w-[124px] sm:px-4"
+          >
+            {submitting && <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-[#171821]/30 border-t-[#171821]" />}
             {submitting ? 'Analyzing...' : submitLabel}
           </button>
         )}
@@ -139,7 +145,7 @@ export default function StockSearch({
         <ul
           id="stock-suggestions"
           role="listbox"
-          className="absolute left-0 right-0 top-[53px] z-20 max-h-[360px] overflow-y-auto rounded-lg bg-[#21222d] p-1.5 shadow-[0px_20px_30px_rgba(0,0,0,0.35)] ring-1 ring-white/10"
+          className="absolute left-0 right-0 top-[48px] z-20 max-h-[360px] overflow-y-auto rounded-lg bg-[#21222d] p-1.5 shadow-[0px_20px_30px_rgba(0,0,0,0.35)] ring-1 ring-white/10"
         >
           {results.length === 0 && (
             <li className="flex h-[55px] items-center px-3 text-sm font-medium text-[#d2d2d2]">
