@@ -51,13 +51,13 @@ def get_asset_data(ticker: str, period: str = "5y"):
   ticker = ticker.upper()
   df = yf.download(ticker, period=period, progress=False)
   if df.empty:
-      raise HTTPException(status_code=404, detail=f"Ticker '{ticker}' non trovato o privo di dati.")
+      raise HTTPException(status_code=404, detail=f"Ticker '{ticker}' not found or has no data.")
   if isinstance(df.columns, pd.MultiIndex):
       df.columns = df.columns.get_level_values(0)
   df['Log_Return'] = np.log(df['Close'] / df['Close'].shift(1))
   df = df.dropna()
   if df.empty or not np.isfinite(df['Log_Return']).all():
-      raise HTTPException(status_code=422, detail=f"Dati insufficienti o non validi per '{ticker}'.")
+      raise HTTPException(status_code=422, detail=f"Not enough valid data for '{ticker}'.")
   mean_return = df['Log_Return'].mean()
   std_return = df['Log_Return'].std()
 
